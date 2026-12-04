@@ -10,6 +10,15 @@
 
 return [
 
+    // Remote runner. Hosts that cannot run g++ (Vercel) send every compile to a
+    // runner service: the same Docker image deployed on Render (see render.yaml).
+    // Leave ARENA_RUNNER_URL empty to compile on this server.
+    'runner_url' => env('ARENA_RUNNER_URL', ''),
+    // Shared secret. The website and the runner must use the same value.
+    'runner_token' => env('ARENA_RUNNER_TOKEN', ''),
+    // Seconds the website waits for the runner (a sleeping free runner needs ~50 s to wake).
+    'runner_timeout' => (int) env('ARENA_RUNNER_TIMEOUT', 55),
+
     // Path to the C++ compiler. On Render (Docker) this is /usr/bin/g++.
     // On Windows for local development install MinGW-w64 and set the full path.
     'cxx' => env('ARENA_CXX', 'g++'),

@@ -34,7 +34,9 @@ services:
       - key: CACHE_STORE
         value: database
       - key: QUEUE_CONNECTION
-        value: database
+        value: sync
+      - key: PORT
+        value: "10000"
       - key: ARENA_MAX_PARALLEL
         value: "2"             # raise to 4+ on bigger plans
       - key: RUN_MIGRATIONS

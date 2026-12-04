@@ -20,6 +20,9 @@ php artisan storage:link >/dev/null 2>&1 || true
 
 if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
     php artisan migrate --force || echo "!! migrations failed — check the DB_* settings"
+    if [ -n "${ADMIN_EMAIL:-}" ] && [ -n "${ADMIN_PASSWORD:-}" ]; then
+        php artisan app:ensure-admin "$ADMIN_EMAIL" "$ADMIN_PASSWORD" || true
+    fi
 fi
 
 chown -R www-data:www-data storage bootstrap/cache

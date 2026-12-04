@@ -1,4 +1,4 @@
-# Builds the same Docker image Render runs, then compiles and tests every
+# Builds the Docker image Vercel and Render run, then compiles and tests every
 # Code Arena level with the real g++ inside the sandbox.
 name: Code Arena check
 
@@ -47,4 +47,42 @@ jobs:
             tail -n 6 verify.log
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          # Annotations are visible on the run page even when signed out.
+          echo "::notice title=Levels (local sandbox)::$(head -n 1 verify.log) / $(tail -n 1 verify.log)"
+          awk '/✗/{t=$0; getline d; print t " — " d}' verify.log | head -n 10 | while read -r l; do echo "::error title=Level check::$l"; done
+          exit $status
+
+      # Boots the image the way Vercel does (port 80, the normal start script) and
+      # checks the remote-runner path: a second container sends every level to it.
+      - name: Boot like Vercel and verify through the runner API
+        run: |
+          KEY="base64:$(head -c 32 /dev/urandom | base64)"
+          docker network create arena
+          docker run -d --name runner --network arena -p 8080:80 \
+            -e APP_KEY="$KEY" -e ARENA_RUNNER_TOKEN=ci-token -e RUN_MIGRATIONS=false \
+            -e CACHE_STORE=file -e SESSION_DRIVER=array -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: \
+            stem-portal
+          for i in $(seq 1 30); do curl -fs http://localhost:8080/up >/dev/null && break; sleep 2; done
+          curl -fsS http://localhost:8080/up >/dev/null || { docker logs runner; exit 1; }
+          echo "::notice title=Vercel-style boot::Container started on port 80 and /up answered"
+          curl -fsS -H "Authorization: Bearer ci-token" http://localhost:8080/runner/status; echo
+          set +e
+          docker run --rm --network arena \
+            -e APP_KEY="$KEY" -e APP_ENV=testing -e CACHE_STORE=array -e SESSION_DRIVER=array \
+            -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: \
+            -e ARENA_RUNNER_URL=http://runner -e ARENA_RUNNER_TOKEN=ci-token \
+            stem-portal php artisan arena:verify --no-ansi > remote.log 2>&1
+          status=$?
+          cat remote.log
+          {
+            echo "## Same check through the runner API (exit $status)"
+            echo '```'
+            head -n 2 remote.log
+            grep -E "✗|^    - |error" remote.log | head -n 40
+            tail -n 3 remote.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=Levels (via runner API)::$(head -n 1 remote.log) / $(tail -n 1 remote.log)"
+          awk '/✗/{t=$0; getline d; print t " — " d}' remote.log | head -n 10 | while read -r l; do echo "::error title=Runner check::$l"; done
+          [ $status -eq 0 ] || docker logs runner | tail -n 50
           exit $status

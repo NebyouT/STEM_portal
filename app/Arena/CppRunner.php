@@ -41,6 +41,10 @@ class CppRunner
      */
     public function compileAndRun(string $code, array $tests): array
     {
+        if ($this->isRemote()) {
+            return $this->remoteExecute($code, $tests);
+        }
+
         return $this->withSlot(function () use ($code, $tests) {
             $compile = $this->compile($code);
             $runs = [];
@@ -63,6 +67,10 @@ class CppRunner
     /** Is a compiler reachable? Used by the admin status card. */
     public function status(): array
     {
+        if ($this->isRemote()) {
+            return $this->remoteStatus();
+        }
+
         $mode = $this->mode();
         try {
             $p = new Process([config('arena.cxx'), '--version']);
@@ -78,6 +86,68 @@ class CppRunner
             'mode' => $mode,
             'isolated' => $mode === 'sudo',
         ];
+    }
+
+    /* ------------------------------------------------------------------ */
+    /*  Remote runner (the website on Vercel, g++ on a separate service)   */
+    /* ------------------------------------------------------------------ */
+
+    /** True when ARENA_RUNNER_URL is set: compiling happens on the runner service. */
+    public function isRemote(): bool
+    {
+        return (string) config('arena.runner_url') !== '';
+    }
+
+    private function remoteExecute(string $code, array $tests): array
+    {
+        try {
+            $response = $this->remoteRequest()->post('/runner/execute', ['code' => $code, 'tests' => array_values($tests)]);
+        } catch (\Throwable $e) {
+            Log::warning('arena remote runner unreachable', ['e' => $e->getMessage()]);
+
+            return ['compile' => $this->systemError('The C++ runner is starting up or busy. Wait about 30 seconds and press Run again.'), 'runs' => []];
+        }
+
+        $data = $response->json();
+        if (! $response->successful() || ! is_array($data) || ! isset($data['compile'])) {
+            Log::error('arena remote runner error', ['status' => $response->status(), 'body' => mb_substr($response->body(), 0, 500)]);
+            $msg = $response->status() === 401
+                ? 'The C++ runner rejected this website (ARENA_RUNNER_TOKEN does not match). Please tell your teacher.'
+                : 'The C++ runner had a problem. Please try again, or tell your teacher.';
+
+            return ['compile' => $this->systemError($msg), 'runs' => []];
+        }
+
+        $data['compile'] += ['ok' => false, 'log' => '', 'diagnostics' => [], 'ms' => 0, 'system_error' => null, 'notes' => [], 'cached' => false];
+        $data['compile']['binary'] = null;
+        $data['runs'] = is_array($data['runs'] ?? null) ? $data['runs'] : [];
+
+        return $data;
+    }
+
+    private function remoteStatus(): array
+    {
+        try {
+            $data = $this->remoteRequest()->get('/runner/status')->throw()->json();
+        } catch (\Throwable $e) {
+            return ['compiler' => null, 'mode' => 'remote (unreachable: '.Str::limit($e->getMessage(), 120).')', 'isolated' => false, 'remote' => true];
+        }
+
+        return [
+            'compiler' => $data['compiler'] ?? null,
+            'mode' => 'remote · '.($data['mode'] ?? '?'),
+            'isolated' => (bool) ($data['isolated'] ?? false),
+            'remote' => true,
+        ];
+    }
+
+    private function remoteRequest(): \Illuminate\Http\Client\PendingRequest
+    {
+        return \Illuminate\Support\Facades\Http::baseUrl(rtrim((string) config('arena.runner_url'), '/'))
+            ->withToken((string) config('arena.runner_token'))
+            ->acceptJson()
+            ->connectTimeout(15)
+            ->timeout((int) config('arena.runner_timeout'));
     }
 
     /* ------------------------------------------------------------------ */

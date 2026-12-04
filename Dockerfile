@@ -1,6 +1,7 @@
 # ---------------------------------------------------------------------------
 # DDU Summer Bootcamp portal + Code Arena (C++ games with a real g++ compiler)
-# Built for Render (runtime: docker). Works on any Docker host.
+# One image for every host: Vercel (Container Runtime, see vercel.json),
+# Render (render.yaml), or as a stand-alone C++ runner (ARENA_RUNNER_TOKEN).
 # ---------------------------------------------------------------------------
 
 # 1) PHP dependencies ---------------------------------------------------------
@@ -51,10 +52,12 @@ RUN chmod 0755 /usr/local/bin/arena-sandbox /usr/local/bin/build-pch /usr/local/
  && sed -i 's/^Listen 80$/Listen ${PORT}/' /etc/apache2/ports.conf \
  && /usr/local/bin/build-pch
 
-ENV PORT=10000 \
+# PORT: Vercel sends traffic to port 80 by default; Render sets PORT=10000 itself.
+ENV PORT=80 \
     APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
+    QUEUE_CONNECTION=sync \
     ARENA_SANDBOX=auto \
     ARENA_COMPAT_DIR=/opt/arena-compat \
     ARENA_WORK_DIR=/tmp/arena
@@ -70,5 +73,5 @@ RUN php artisan package:discover --ansi \
  && chown -R www-data:www-data storage bootstrap/cache \
  && chmod -R ug+rwX,o-rwx storage bootstrap/cache
 
-EXPOSE 10000
+EXPOSE 80
 CMD ["/usr/local/bin/start-container"]
