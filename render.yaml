@@ -1,0 +1,46 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# New > Blueprint > pick the GitHub repo. Render builds the Dockerfile
+# (Laravel + Apache + g++ C++ sandbox) and creates a PostgreSQL database.
+
+services:
+  - type: web
+    name: stem-portal
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # The C++ compiler needs real CPU: "starter" (0.5 CPU) or higher is recommended
+    # for a class. "free" works for testing but compiles are slow and it sleeps when idle.
+    plan: starter
+    healthCheckPath: /up
+    autoDeploy: true
+    envVars:
+      - key: APP_NAME
+        value: Dire Dawa University Summer Bootcamp
+      - key: APP_KEY
+        sync: false            # paste the output of: php artisan key:generate --show
+      - key: APP_URL
+        sync: false            # e.g. https://stem-portal.onrender.com
+      - key: APP_TIMEZONE
+        value: Africa/Addis_Ababa
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        fromDatabase:
+          name: stem-portal-db
+          property: connectionString
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: ARENA_MAX_PARALLEL
+        value: "2"             # raise to 4+ on bigger plans
+      - key: RUN_MIGRATIONS
+        value: "true"
+
+databases:
+  - name: stem-portal-db
+    databaseName: stem_portal
+    plan: basic-256mb

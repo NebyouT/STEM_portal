@@ -1,0 +1,37 @@
+# Builds the same Docker image Render runs, then compiles and tests every
+# Code Arena level with the real g++ inside the sandbox.
+name: Code Arena check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the Render image
+        run: docker build -t stem-portal .
+
+      - name: Compiler and sandbox self-test
+        run: |
+          docker run --rm --user root stem-portal sh -c '
+            g++ --version | head -1
+            /usr/local/bin/build-pch || true
+            mkdir -p /tmp/arena && chmod 1777 /tmp/arena
+            su -s /bin/sh www-data -c "sudo -n -u sandbox /usr/local/bin/arena-sandbox selftest"'
+
+      - name: Verify all 100 levels with real g++
+        run: |
+          KEY="base64:$(head -c 32 /dev/urandom | base64)"
+          docker run --rm --user root \
+            -e APP_KEY="$KEY" -e APP_ENV=testing -e CACHE_STORE=array \
+            -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: -e SESSION_DRIVER=array \
+            stem-portal sh -c '
+              mkdir -p /tmp/arena && chmod 1777 /tmp/arena
+              su -s /bin/sh www-data -c "php artisan arena:verify"'

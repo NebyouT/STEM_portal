@@ -1,0 +1,155 @@
+<?php
+
+/*
+| The 10 tiers of the Code Arena. Each tier follows chapters of the
+| STEM Computer Programming Module (Grade 9-11, MoE, March 2025).
+| "games" are the themed mini-games students meet in that tier.
+*/
+
+return [
+    1 => [
+        'title' => 'Boot Sequence',
+        'chapter' => 'Chapter 1 + 2.1–2.3',
+        'module' => 'Introduction: programming, problem solving, algorithms, languages & translators, structure of a C++ program, cout',
+        'icon' => '🚀',
+        'color' => '#38bdf8',
+        'games' => ['Algorithm Chef', 'Translator Quiz', 'Block Builder', 'Hello Terminal'],
+        'summary' => [
+            'A program is a detailed set of instructions that tells the computer how to solve a problem — like a recipe.',
+            'Problem solving: understand the problem → design an algorithm (steps, pseudocode, flowchart) → code → test.',
+            'Low-level languages (machine, assembly) vs high-level languages (C++, Java, Python).',
+            'Translators: an assembler (assembly → machine code), a compiler (whole program at once) and an interpreter (line by line).',
+            'Every C++ program has #include lines, a main() function, statements ending with ; and { } blocks.',
+        ],
+    ],
+    2 => [
+        'title' => 'Data Forge',
+        'chapter' => 'Chapter 2.4–2.7',
+        'module' => 'Keywords, identifiers, comments, input/output, data types, variables, constants',
+        'icon' => '🧱',
+        'color' => '#a78bfa',
+        'games' => ['Type Matcher', 'Identifier Inspector', 'Block Builder', 'Hello Terminal'],
+        'summary' => [
+            'Identifiers name things: letters, digits and _, cannot start with a digit, cannot be a keyword, case-sensitive.',
+            'Comments: // one line and /* many lines */ — ignored by the compiler.',
+            'Data types: int, float, double, char, bool (and string). A variable must be declared before use.',
+            'cin >> reads input, cout << prints output, endl or "\\n" makes a new line.',
+            'Constants never change: const double PI = 3.14; or #define PI 3.14',
+        ],
+    ],
+    3 => [
+        'title' => 'Operator Reactor',
+        'chapter' => 'Chapter 2.8–2.10',
+        'module' => 'Operators (arithmetic, assignment, relational, logical, sizeof, ++/--), precedence, type conversion, programming errors',
+        'icon' => '⚛️',
+        'color' => '#f472b6',
+        'games' => ['Output Oracle', 'Compiler Error Detective', 'Fill the Gap'],
+        'summary' => [
+            'Arithmetic: + - * / %. Integer division drops the fraction: 7 / 2 is 3, 7 % 2 is 1.',
+            'Compound assignment: x += 3 means x = x + 3. x++ uses then adds; ++x adds then uses.',
+            'Relational (== != < > <= >=) and logical (&& || !) operators give true (1) or false (0).',
+            'Precedence: * / % before + -, relational before &&, && before ||. Use ( ) to be clear.',
+            'Type conversion: (double)a / b or static_cast<double>(a). Errors: syntax, run-time and logic (design) errors.',
+        ],
+    ],
+    4 => [
+        'title' => 'Decision Circuitry',
+        'chapter' => 'Chapter 3.1–3.4',
+        'module' => 'if, if/else, if/else-if (trailing else), nested if, switch',
+        'icon' => '🔀',
+        'color' => '#fbbf24',
+        'games' => ['Loop & Condition Circuitry', 'Output Oracle', 'Hello Terminal'],
+        'summary' => [
+            'if (condition) statement; — runs only when the condition is true.',
+            'if / else chooses between two paths; if / else if / else checks conditions in order.',
+            'Common traps: a ; right after if(...), missing braces, and = instead of ==.',
+            'switch (int or char) { case 1: ... break; default: ... } — do not forget break!',
+        ],
+    ],
+    5 => [
+        'title' => 'Loop Factory',
+        'chapter' => 'Chapter 3.5',
+        'module' => 'while, do-while, for, counters & accumulators, break, continue, nested loops, input validation',
+        'icon' => '🔁',
+        'color' => '#34d399',
+        'games' => ['Loop & Condition Circuitry', 'Block Builder', 'Hello Terminal'],
+        'summary' => [
+            'while (condition) { ... } checks first; do { ... } while (condition); runs at least once.',
+            'for (initialization; test; update) { ... } — great for counting.',
+            'Counters count (count++), accumulators add up (sum += x). Start them at 0!',
+            'break leaves the loop, continue jumps to the next round. Nested loops make tables and patterns.',
+            'An infinite loop happens when the condition never becomes false.',
+        ],
+    ],
+    6 => [
+        'title' => 'Function Lab & Recursion Tower',
+        'chapter' => 'Chapter 4',
+        'module' => 'Defining and calling functions, prototypes, parameters, pass by value, reference parameters, return, recursion (factorial, GCD)',
+        'icon' => '🧪',
+        'color' => '#fb923c',
+        'games' => ['Function Lab', 'Recursion Tower', 'Output Oracle'],
+        'summary' => [
+            'A function is a named block of code: returnType name(parameters) { body }.',
+            'A prototype (int square(int);) tells the compiler about a function defined later.',
+            'Pass by value copies the argument; pass by reference (int &x) lets the function change the caller\'s variable.',
+            'Recursion: a function calls itself. It MUST have a base case or it never stops.',
+        ],
+    ],
+    7 => [
+        'title' => 'Array Grid & Maze Engine',
+        'chapter' => 'Chapter 5.1–5.3',
+        'module' => 'One-dimensional arrays, accessing and initializing elements, searching, multidimensional arrays',
+        'icon' => '🧮',
+        'color' => '#22d3ee',
+        'games' => ['Grid & Maze Path-Engine', 'Block Builder', 'Bug Bounty'],
+        'summary' => [
+            'An array stores many values of the same type: int marks[5]; indexes go from 0 to size-1.',
+            'Initialize with braces: int a[4] = {3, 1, 4, 1};',
+            'Use a for loop to visit every element: sum, maximum, search, count.',
+            'Two-dimensional arrays are tables/grids: int grid[3][4]; grid[row][col].',
+        ],
+    ],
+    8 => [
+        'title' => 'Pointer Surgeon & Cipher Lab',
+        'chapter' => 'Chapter 5.4–5.8',
+        'module' => 'Addresses and pointers, pointers and arrays, pointers and strings, C-strings and string functions, dynamic memory (new/delete)',
+        'icon' => '🩺',
+        'color' => '#f87171',
+        'games' => ['Pointer & Memory Surgeon', 'String & Cipher Lab', 'Output Oracle'],
+        'summary' => [
+            '&x is the address of x. int *p = &x; makes p point to x, and *p is the value there.',
+            'An array name is the address of its first element: *(a + i) is the same as a[i].',
+            'C-strings are char arrays ending with \'\\0\'. strlen, strcpy, strcat, strcmp come from <cstring>.',
+            'new creates memory at run time, delete (or delete[]) gives it back — otherwise you leak memory.',
+        ],
+    ],
+    9 => [
+        'title' => 'Struct Blueprint Forge',
+        'chapter' => 'Chapter 6',
+        'module' => 'Specifying structures, initializing and accessing members, arrays of structures',
+        'icon' => '🏗️',
+        'color' => '#818cf8',
+        'games' => ['Struct Blueprint Forge', 'Block Builder', 'Hello Terminal'],
+        'summary' => [
+            'A struct groups related data: struct Student { string name; int age; double gpa; };',
+            'Access members with the dot: s.name = "Abebe"; cout << s.gpa;',
+            'Initialize: Student s = {"Abebe", 15, 3.8};',
+            'Arrays of structures store many records: Student cls[30]; cls[i].name',
+        ],
+    ],
+    10 => [
+        'title' => 'File Vault & Hero Arena',
+        'chapter' => 'Chapter 7 + Hero challenges',
+        'module' => 'Streams, ofstream/ifstream, reading and writing text files, random access (seekg/tellg), command-line arguments — then hero challenges',
+        'icon' => '🏆',
+        'color' => '#facc15',
+        'games' => ['File Vault', 'Bug Bounty & Edge-Case Arena', 'STL Speedrun'],
+        'summary' => [
+            'Include <fstream>. ofstream writes files, ifstream reads files, fstream does both.',
+            'Always check if (!file) { ... } — the file might not exist.',
+            'Read until the end: while (in >> x) { ... }  or  while (getline(in, line)) { ... }',
+            'seekg/seekp move the read/write position; tellg/tellp tell where it is.',
+            'int main(int argc, char *argv[]) receives command-line arguments.',
+        ],
+    ],
+];
