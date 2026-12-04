@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Build the Render image
         run: docker build -t stem-portal .
@@ -29,9 +29,22 @@ jobs:
       - name: Verify all 100 levels with real g++
         run: |
           KEY="base64:$(head -c 32 /dev/urandom | base64)"
+          set +e
           docker run --rm --user root \
             -e APP_KEY="$KEY" -e APP_ENV=testing -e CACHE_STORE=array \
             -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: -e SESSION_DRIVER=array \
             stem-portal sh -c '
               mkdir -p /tmp/arena && chmod 1777 /tmp/arena
-              su -s /bin/sh www-data -c "php artisan arena:verify"'
+              su -s /bin/sh www-data -c "php artisan arena:verify --no-ansi"' > verify.log 2>&1
+          status=$?
+          cat verify.log
+          {
+            echo "## Code Arena level check (exit $status)"
+            echo '```'
+            head -n 8 verify.log
+            echo '…'
+            grep -E "✗|^    - |error" verify.log | head -n 60
+            tail -n 6 verify.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
