@@ -86,3 +86,22 @@ jobs:
           awk '/✗/{t=$0; getline d; print t " — " d}' remote.log | head -n 10 | while read -r l; do echo "::error title=Runner check::$l"; done
           [ $status -eq 0 ] || docker logs runner | tail -n 50
           exit $status
+
+      # Like a Vercel project with a Neon database AND leftover local MySQL variables
+      # (an imported .env): migrations, admin creation, seeding, and every page.
+      - name: PostgreSQL like Vercel + Neon, every page as guest/admin/lecturer/student
+        run: |
+          KEY="base64:$(head -c 32 /dev/urandom | base64)"
+          docker run -d --name pg --network arena -e POSTGRES_PASSWORD=ci-pw -e POSTGRES_DB=stem postgres:16
+          for i in $(seq 1 30); do docker exec pg pg_isready -U postgres >/dev/null 2>&1 && break; sleep 2; done
+          docker run -d --name web --network arena -p 8081:80 \
+            -e APP_KEY="$KEY" -e APP_DEBUG=false \
+            -e DATABASE_URL="postgresql://postgres:ci-pw@pg:5432/stem?sslmode=disable" \
+            -e DB_CONNECTION=mysql -e DB_HOST=127.0.0.1 -e DB_PORT=3306 -e DB_DATABASE=ddu_bootcamp -e DB_CHARSET=utf8mb4 \
+            -e ADMIN_EMAIL=teacher@example.com -e ADMIN_PASSWORD=ci-password-123 \
+            stem-portal
+          for i in $(seq 1 45); do curl -fs http://localhost:8081/up >/dev/null && break; sleep 2; done
+          docker logs web 2>&1 | grep -iE "migrat|admin|!!" | head -n 20
+          docker exec web php artisan tinker --execute='echo "db=".config("database.default")." admins=".App\Models\User::where("role","admin")->count();'
+          docker exec web php artisan db:seed --force
+          bash .github/scripts/smoke.sh http://localhost:8081 web || { docker logs web 2>&1 | tail -n 60; exit 1; }

@@ -27,5 +27,26 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // No database connection (e.g. a cloud deploy still pointing at 127.0.0.1):
+        // show the fix instead of a stack trace.
+        $exceptions->render(function (\Throwable $e, Request $request) {
+            if (! $e instanceof \Illuminate\Database\QueryException && ! $e instanceof \PDOException) {
+                return null;
+            }
+            $unreachable = '/SQLSTATE\[(HY000|08006|08001|08004)\].*(\[200[2-6]\]|\[1045\]|\[1049\]|refused|could not connect|could not translate host|timed out|authentication failed|Unknown (MySQL server host|database)|getaddrinfo|No such file or directory)/is';
+            if (! preg_match($unreachable, $e->getMessage())) {
+                return null;
+            }
+            $connection = (string) config('database.default');
+            $host = (string) config("database.connections.$connection.host", '');
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'The website cannot reach its database right now.'], 503);
+            }
+
+            return response()->view('errors.database', [
+                'connection' => $connection,
+                'host' => $host,
+                'local' => in_array($host, ['127.0.0.1', 'localhost', '::1'], true),
+            ], 503);
+        });
     })->create();

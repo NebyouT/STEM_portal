@@ -40,7 +40,7 @@ class OfflineController extends Controller
 
         // Session dates summary
         $sessionDates = OfflineProgressRecord::where('course_id', $course->id)
-            ->selectRaw('session_date, COUNT(*) as total, SUM(CASE WHEN status = "present" THEN 1 ELSE 0 END) as present_count, SUM(CASE WHEN status = "late" THEN 1 ELSE 0 END) as late_count, SUM(CASE WHEN status = "absent" THEN 1 ELSE 0 END) as absent_count')
+            ->selectRaw("session_date, COUNT(*) as total, SUM(CASE WHEN status = 'present' THEN 1 ELSE 0 END) as present_count, SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END) as late_count, SUM(CASE WHEN status = 'absent' THEN 1 ELSE 0 END) as absent_count")
             ->groupBy('session_date')
             ->orderByDesc('session_date')
             ->get();

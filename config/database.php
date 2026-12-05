@@ -3,6 +3,9 @@
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
+// True when PostgreSQL comes from a cloud URL (Vercel Neon / Render) rather than DB_URL / DB_* values.
+$pgCloudUrl = ! env('DB_URL') && (bool) (env('DATABASE_URL') ?: env('POSTGRES_URL'));
+
 return [
 
     /*
@@ -17,8 +20,18 @@ return [
     |
     */
 
-    // Vercel / Neon and Render give a DATABASE_URL (or POSTGRES_URL): use PostgreSQL then.
-    'default' => env('DB_CONNECTION', (env('DATABASE_URL') || env('POSTGRES_URL')) ? 'pgsql' : 'sqlite'),
+    // Vercel (Neon) and Render give a DATABASE_URL / POSTGRES_URL: use PostgreSQL then.
+    // That URL also wins over leftover local settings (an imported .env with
+    // DB_HOST=127.0.0.1), because a cloud server can never reach a database on 127.0.0.1.
+    'default' => (function () {
+        $cloud = env('DATABASE_URL') ?: env('POSTGRES_URL');
+        $localHost = in_array(env('DB_HOST', '127.0.0.1'), ['127.0.0.1', 'localhost', '::1'], true);
+        if ($cloud && ! env('DB_URL') && $localHost) {
+            return 'pgsql';
+        }
+
+        return env('DB_CONNECTION', $cloud ? 'pgsql' : 'sqlite');
+    })(),
 
     /*
     |--------------------------------------------------------------------------
@@ -89,11 +102,12 @@ return [
             'driver' => 'pgsql',
             'url' => env('DB_URL', env('DATABASE_URL', env('POSTGRES_URL'))),
             'host' => env('DB_HOST', '127.0.0.1'),
-            'port' => env('DB_PORT', '5432'),
+            // With a Neon/Render URL, leftover MySQL values (DB_PORT=3306, utf8mb4) must not leak in.
+            'port' => $pgCloudUrl ? '5432' : env('DB_PORT', '5432'),
             'database' => env('DB_DATABASE', 'laravel'),
             'username' => env('DB_USERNAME', 'root'),
             'password' => env('DB_PASSWORD', ''),
-            'charset' => env('DB_CHARSET', 'utf8'),
+            'charset' => $pgCloudUrl ? 'utf8' : env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',

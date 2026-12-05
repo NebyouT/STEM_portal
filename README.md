@@ -75,6 +75,18 @@ If the first deploy builds a static "Vite" site instead of the container, set th
 to Container once with the Vercel CLI (`vercel project update --framework container --yes`)
 and redeploy.
 
+**"Connection refused … Host: 127.0.0.1" or "The website can't reach its database".**
+This means the Vercel project has `DB_*` variables copied from your local `.env`. They point at XAMPP on
+your own PC, which Vercel can't reach. To fix it:
+
+1. Connect a Neon database (step 2 above).
+2. Delete the `DB_*` variables in Vercel.
+3. Set `APP_ENV=production` and `APP_DEBUG=false`. Debug mode shows error details to everyone.
+4. Redeploy.
+
+Once `DATABASE_URL` exists, the site uses it even if old `DB_HOST=127.0.0.1` values are left over.
+Don't import your whole local `.env` into Vercel.
+
 **Cost on the Hobby (free) plan.** Hobby includes 4 hours of active CPU a month, and each
 compile uses about half a second to one second. That is enough to try the Arena and for small groups.
 A full class compiling all day can use it up, and Vercel then pauses a Hobby site until the next month.
